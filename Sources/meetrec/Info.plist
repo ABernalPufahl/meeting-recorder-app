@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>local.meetrec</string>
+	<key>CFBundleName</key>
+	<string>meetrec</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>meetrec graba el audio de las aplicaciones que elijas (por ejemplo, tus reuniones de Google Meet en Firefox) para que puedas transcribirlas localmente. Nada sale de tu Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>meetrec puede incluir tu micrófono en la grabación para que tu propia voz también quede en la transcripción de la reunión.</string>
+</dict>
+</plist>
