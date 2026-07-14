@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build (debug)
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Verify embedded Info.plist section
+        # El binario embebe Info.plist vía -sectcreate para que TCC muestre los
+        # textos de uso. Si un refactor de Package.swift lo rompe, fallar acá.
+        run: |
+          count=$(otool -s __TEXT __info_plist .build/release/meetrec | wc -l)
+          echo "__info_plist section lines: $count"
+          [ "$count" -gt 2 ] || { echo "::error::__info_plist section missing from binary"; exit 1; }
+
+      - name: Smoke — --version
+        run: |
+          out=$(./.build/release/meetrec --version)
+          echo "$out"
+          [ "$out" = "meetrec 1.0.0" ] || { echo "::error::unexpected --version output"; exit 1; }
+
+      - name: Smoke — --help and --list --json
+        run: |
+          ./.build/release/meetrec --help | head -1
+          ./.build/release/meetrec --list --json | head -1
+
+      - name: Smoke — unknown flag exits 2, stdout stays clean
+        run: |
+          set +e
+          stdout=$(./.build/release/meetrec --nope 2>/dev/null)
+          code=$?
+          set -e
+          [ "$code" -eq 2 ] || { echo "::error::expected exit 2, got $code"; exit 1; }
+          [ -z "$stdout" ] || { echo "::error::error path wrote to stdout: $stdout"; exit 1; }

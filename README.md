@@ -1,171 +1,202 @@
 # meetrec
 
-Grabador de audio de aplicaciones para macOS, pensado para **grabar reuniones**
-(Google Meet en Firefox, o cualquier app) y **transcribirlas después localmente**.
-Corre en la terminal, usa solo APIs nativas de Apple y nada sale de tu Mac.
+App audio recorder for macOS, built to **record meetings** (Google Meet in
+Firefox, or any app) and **transcribe them later, locally**. It runs in the
+terminal, uses only native Apple APIs, and nothing leaves your Mac.
 
 ```
 $ meetrec
 
- ✻ meetrec — grabador local de reuniones y audio de apps
+ ✻ meetrec — local recorder for meetings and app audio
 
- ¿Qué querés grabar?
+ What do you want to record?
 
- ❯ [ ] Todo el audio del sistema
+ ❯ [ ] All system audio
    [x] Firefox  org.mozilla.firefox  · audio
    [ ] Music  com.apple.Music
 
- ↑/↓ mover · espacio marcar · enter grabar · r refrescar · q salir
+ ↑/↓ move · space select · enter record · r refresh · q quit
 
- ¿Incluir tu micrófono?
+ Include your microphone?
 
- ❯ Con micrófono — tu voz también queda grabada (recomendado para reuniones)
-   Sin micrófono — solo el audio de la app
+ ❯ With microphone — your voice is recorded too (recommended for meetings)
+   Without microphone — only the app audio
 
- ● grabando  Firefox
-   2026-07-03_14-30-05_Firefox.wav · 48.0 kHz · estéreo · 24-bit
+ ● recording  Firefox
+   2026-07-14_14-30-05_Firefox.wav · 48.0 kHz · stereo · 24-bit
 
-   APP ████████████░░░░░░░░░░░░░░░░  -14.2 dB  pico  -3.1 dB
-   MIC ████░░░░░░░░░░░░░░░░░░░░░░░░  -32.0 dB  pico -18.4 dB
+   APP ████████████░░░░░░░░░░░░░░░░  -14.2 dB  peak  -3.1 dB
+   MIC ████░░░░░░░░░░░░░░░░░░░░░░░░  -32.0 dB  peak -18.4 dB
 
-   00:42:10 · 726.0 MB   espacio pausa · q terminar
+   00:42:10 · 726.0 MB   space pause · q stop
 ```
 
-Al terminar una grabación no se cierra la app: volvés al menú para grabar
-otra (o `q` para salir).
+When a recording ends the app doesn't close: you go back to the menu to record
+another (or `q` to quit).
 
-## Requisitos
+## Requirements
 
-- macOS 14.4 o posterior (usa los *process taps* de Core Audio; probado en macOS 26)
-- Xcode Command Line Tools (`xcode-select --install`) para compilar
+- macOS 14.4 or later (uses Core Audio *process taps*; tested on macOS 26)
+- Xcode Command Line Tools (`xcode-select --install`) to build
 
-## Compilar e instalar
+## Build and install
 
 ```sh
 cd meeting-recorder-app
 swift build -c release
-# opcional: dejarlo disponible como comando
+# optional: make it available as a command
 sudo cp .build/release/meetrec /usr/local/bin/
 ```
 
-## Permisos (solo la primera vez)
+For a signed/notarized universal (arm64 + x86_64) build for distribution, see
+`scripts/build-release.sh`.
 
-Al iniciar la primera grabación, macOS pide dos permisos **para tu terminal**
-(Terminal.app, iTerm, etc.):
+## Permissions (first time only)
 
-1. **Grabación del audio del sistema** — aparece un diálogo; aceptalo.
-   Si lo negaste por error: Ajustes del Sistema → Privacidad y seguridad →
-   Grabación de pantalla y audio del sistema → sección «Solo grabación del
-   audio del sistema» → habilitá tu terminal.
-2. **Micrófono** (solo si grabás con micrófono) — Ajustes del Sistema →
-   Privacidad y seguridad → Micrófono.
+When you start the first recording, macOS asks for two permissions **for your
+terminal** (Terminal.app, iTerm, etc.):
 
-No hace falta el permiso de grabación de *pantalla*: la app usa la API moderna
-de taps de audio, que tiene su propio permiso más acotado.
+1. **System Audio Recording** — a dialog appears; accept it.
+   If you denied it by mistake: System Settings → Privacy & Security → Screen &
+   System Audio Recording → “System Audio Recording only” section → enable your
+   terminal.
+2. **Microphone** (only if you record with the mic) — System Settings → Privacy
+   & Security → Microphone.
 
-## Uso
+You don't need the *screen* recording permission: the app uses the modern audio
+tap API, which has its own, narrower permission.
+
+## Usage
 
 ```sh
-meetrec                      # interactivo: elegís app y micrófono con las flechas
-meetrec --list               # ver qué procesos tienen audio ahora
-meetrec --app Firefox        # directo, sin menú de apps
-meetrec --system             # todo el audio del sistema
-meetrec --app Firefox --no-mic --out ~/Reuniones
-meetrec --app Firefox --seconds 7200   # corte automático a las 2 h
+meetrec                      # interactive: pick app and microphone with arrows
+meetrec --list               # see which processes have audio right now
+meetrec --list --json        # same, machine-readable
+meetrec --app Firefox        # direct, no app menu
+meetrec --system             # all system audio
+meetrec --app Firefox --no-mic --out ~/Meetings
+meetrec --app Firefox --seconds 7200   # auto-stop at 2 h
 ```
 
-En los menús: **↑/↓** mueven, **espacio** marca (podés elegir varias apps),
-**enter** confirma, **r** refresca la lista, **esc** vuelve atrás.
+In the menus: **↑/↓** move, **space** selects (you can pick several apps),
+**enter** confirms, **r** refreshes the list, **esc** goes back.
 
-| Opción | Descripción |
+| Option | Description |
 |---|---|
-| `--mic` / `--no-mic` | incluir o no tu micrófono en la mezcla (si no, se pregunta) |
-| `--mic-gain <f>` | ganancia del micrófono en la mezcla (default `1.0`) |
-| `--out <carpeta>` | destino (default `~/Documents/Grabaciones`) |
-| `--seconds <n>` | detener automáticamente a los *n* segundos |
-| `--sha256` | imprimir hash de integridad del archivo al terminar |
-| `--all` | con `--list`, mostrar también procesos del sistema |
+| `--mic` / `--no-mic` | include your microphone in the mix or not (otherwise you're asked) |
+| `--mic-gain <f>` | microphone gain in the mix (default `1.0`) |
+| `--out <folder>` | destination (default `~/Documents/Grabaciones`) |
+| `--seconds <n>` | stop automatically after *n* seconds |
+| `--sha256` | print an integrity hash of the file when done |
+| `--json` | with `--list`, print the processes as JSON |
+| `--all`, `-a` | with `--list`, also show system processes |
+| `--quiet` | suppress non-essential progress output |
+| `--no-color` | disable ANSI color |
+| `--plain` | line-based output (screen-reader friendly) |
+| `--version`, `-V` | print the version and exit |
 
-Durante la grabación: **espacio** pausa/reanuda, **q** termina y cierra el
-archivo limpiamente (volvés al menú); **Ctrl-C** también guarda y cierra,
-pero sale de la app.
+Environment variables (used as defaults below explicit flags):
 
-### Notas de uso
+| Variable | Effect |
+|---|---|
+| `MEETREC_OUT` | default output folder |
+| `MEETREC_MIC_GAIN` | default microphone gain |
+| `MEETREC_MIC` = `1`/`0` | default microphone on/off |
+| `NO_COLOR` / `FORCE_COLOR` | disable / force ANSI color |
+| `MEETREC_PLAIN` = `1` | line-based output (screen-reader friendly) |
 
-- **El audio es por aplicación, no por ventana**: en macOS el audio pertenece a
-  procesos. Para un Meet en Firefox, elegí «Firefox»: todo el audio de la
-  reunión sale por ese proceso.
-- **Grabá con micrófono para reuniones**: el audio de la app trae la voz de los
-  demás; tu propia voz solo entra por el micrófono. Sin mic, tu lado de la
-  conversación no queda grabado.
-- Si tu app **no aparece en la lista**, es porque todavía no reprodujo audio
-  desde que se abrió. Entrá a la reunión (o reproducí cualquier cosa) y tocá
-  `r` para refrescar.
-- Podés **cambiar de salida de audio** (auriculares, AirPods) a mitad de
-  reunión: la captura se reconecta sola en menos de un segundo.
-- La grabación con pausa no deja silencio: el tramo pausado directamente no
-  existe en el archivo.
+During recording: **space** pauses/resumes, **q** stops and closes the file
+cleanly (back to the menu); **Ctrl-C** also saves and closes but quits the app.
+Press it three times to force an immediate exit if something is stuck.
 
-## Calidad y formato
+### Usage notes
 
-- WAV PCM **24-bit estéreo sin pérdida**, a la frecuencia nativa del sistema
-  (48 kHz normalmente) — ideal como fuente para transcripción local.
-- ~1 GB por hora. Si una grabación supera ~3.5 h, el archivo se parte solo
-  (`…parte2.wav`) para respetar el límite de 4 GB del formato WAV.
-- El archivo se escribe de forma incremental: el header se actualiza cada
-  segundo y se hace `fsync` cada 10 s. Si la Mac se apaga de golpe a la hora
-  59, perdés como mucho unos segundos, no la reunión.
-- Mientras grabás, la Mac no se duerme (assertion de energía); la pantalla
-  puede apagarse igual.
+- **Audio is per application, not per window**: on macOS, audio belongs to
+  processes. For a Meet in Firefox, pick “Firefox”: all the meeting audio comes
+  out of that process.
+- **Record with the microphone for meetings**: the app audio carries the other
+  people's voices; your own voice only comes in through the microphone. Without
+  the mic, your side of the conversation isn't recorded.
+- If your app **isn't in the list**, it's because it hasn't played audio since
+  it opened. Join the meeting (or play anything) and press `r` to refresh.
+- You can **change your audio output** (headphones, AirPods) mid-meeting: capture
+  reconnects on its own in under a second.
+- Paused recording leaves no silence: the paused stretch simply doesn't exist in
+  the file.
+- **Accessibility**: `--plain` (or `MEETREC_PLAIN=1`) switches to a line-based
+  output that's friendly to screen readers; it's selected automatically when
+  VoiceOver is running. `NO_COLOR` disables color.
 
-## Seguridad
+## Quality and format
 
-- **Cero red**: no hay una sola llamada de red en el código. Todo queda en tu Mac.
-- **Cero dependencias externas**: solo frameworks de Apple. El código completo
-  son ~1400 líneas auditables.
-- El *tap* de audio y el dispositivo agregado se crean **privados**: ninguna
-  otra app puede verlos ni leer de ellos.
-- Archivos con permisos `0600` y carpeta `0700`: solo tu usuario puede leerlos.
-- Los permisos del sistema (TCC) son revocables cuando quieras en Ajustes.
-- **Ojo con iCloud**: si tenés activada la sincronización de «Escritorio y
-  Documentos», la carpeta por defecto (`~/Documents/Grabaciones`) se sube a
-  iCloud como cualquier otra cosa en Documentos. Si querés que las grabaciones
-  no salgan de la Mac ni siquiera hacia tu propio iCloud, usá
-  `--out ~/Grabaciones` (fuera de Documents) o desactivá esa sincronización.
-- Para cifrado en reposo, activá FileVault (Ajustes → Privacidad y seguridad).
-- `--sha256` imprime un hash de integridad por si necesitás probar que el
-  archivo no fue alterado.
+- WAV PCM **24-bit stereo, lossless**, at the system's native rate (48 kHz
+  usually) — an ideal source for local transcription.
+- ~1 GB per hour. If a recording exceeds ~3.5 h, the file splits itself
+  (`…parte2.wav`) to stay under the WAV format's 4 GB limit.
+- The file is written incrementally: the header is updated every second and
+  `fsync` runs every 10 s. If your Mac loses power at hour 59, you lose at most a
+  few seconds, not the meeting.
+- While recording, the Mac won't sleep (power assertion); the screen may still
+  turn off.
 
-## Transcripción local
+## Security
 
-Cualquier herramienta local entiende estos WAV. Por ejemplo con
+- **Zero network**: there isn't a single network call in the code. Everything
+  stays on your Mac.
+- **Zero external dependencies**: only Apple frameworks. The whole codebase is
+  ~1400 auditable lines.
+- The audio *tap* and the aggregate device are created **private**: no other app
+  can see them or read from them.
+- Files are `0600` and the folder `0700`: only your user can read them.
+- The system (TCC) permissions are revocable whenever you want in Settings.
+- **Watch out for iCloud**: if you have “Desktop & Documents” syncing on, the
+  default folder (`~/Documents/Grabaciones`) is uploaded to iCloud like anything
+  else in Documents. To keep recordings off iCloud entirely, use
+  `--out ~/Recordings` (outside Documents) or turn that sync off.
+- For encryption at rest, enable FileVault (Settings → Privacy & Security).
+- `--sha256` prints an integrity hash in case you need to prove the file wasn't
+  altered.
+
+## Local transcription
+
+Any local tool understands these WAVs. For example with
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp):
 
 ```sh
 brew install whisper-cpp
-# descargá un modelo una sola vez (large-v3-turbo es rápido y muy bueno en español)
-whisper-cli -l es -m ggml-large-v3-turbo.bin \
-  -f ~/Documents/Grabaciones/2026-07-03_14-30-05_Firefox.wav \
+# download a model once (large-v3 is the strongest for Spanish)
+whisper-cli -l es -m ggml-large-v3.bin \
+  -f ~/Documents/Grabaciones/2026-07-14_14-30-05_Firefox.wav \
   --output-txt --output-srt
 ```
 
-También funcionan MacWhisper, Aiko, o `mlx_whisper` si preferís algo con
-interfaz o acelerado por la GPU de Apple Silicon.
+MacWhisper, Aiko, or `mlx_whisper` also work if you prefer a GUI or Apple-Silicon
+GPU acceleration.
 
-## Cómo funciona
+## How it works
 
 ```
-tap privado del proceso (Firefox…) ──┐
-                                     ├─ aggregate device privado ─ IOProc
-micrófono (opcional, con drift comp) ┘            │
-                                        cola en memoria (tope 60 s)
-                                                  │
-                                        hilo escritor → WAV 24-bit
-                                        (header cada 1 s · fsync cada 10 s)
+private process tap (Firefox…) ───────┐
+                                       ├─ private aggregate device ─ IOProc
+microphone (optional, drift-comp) ─────┘            │
+                                          in-memory queue (60 s cap)
+                                                    │
+                                          writer thread → 24-bit WAV
+                                          (header every 1 s · fsync every 10 s)
 ```
 
-Usa `CATapDescription` + `AudioHardwareCreateProcessTap` (macOS 14.4+) — la
-misma API con la que Apple reemplazó a las viejas extensiones de audio
-virtuales — dentro de un *aggregate device* privado cuyo reloj maestro es tu
-dispositivo de salida, con compensación de deriva en tap y micrófono para que
-una reunión de 2 horas no acumule desfase.
+It uses `CATapDescription` + `AudioHardwareCreateProcessTap` (macOS 14.4+) — the
+API Apple replaced the old virtual audio extensions with — inside a private
+*aggregate device* whose master clock is your output device, with drift
+compensation on the tap and the microphone so a 2-hour meeting doesn't
+accumulate offset.
+
+## Development
+
+```sh
+swift build            # build
+swift test             # run the unit tests (needs full Xcode for XCTest)
+```
+
+CI (build + tests + smoke checks) runs on GitHub Actions macOS runners; see
+`.github/workflows/ci.yml`.
