@@ -19,6 +19,11 @@ let package = Package(
                     "-Xlinker", "Sources/meetrec/Info.plist",
                 ])
             ]
-        )
+        ),
+        .testTarget(
+            name: "meetrecTests",
+            dependencies: ["meetrec"],
+            path: "Tests/meetrecTests"
+        ),
     ]
 )
