@@ -42,7 +42,7 @@ final class WavWriter {
         guard fd >= 0 else {
             throw WavWriterError(
                 message:
-                    "no pude crear el archivo \(url.path): \(String(cString: strerror(errno)))")
+                    "could not create the file \(url.path): \(String(cString: strerror(errno)))")
         }
         let header = Self.header(sampleRate: sampleRate, channels: channels, dataBytes: 0)
         try header.withUnsafeBytes { try writeAll($0.baseAddress!, $0.count) }
@@ -143,7 +143,7 @@ final class WavWriter {
             } else {
                 throw WavWriterError(
                     message:
-                        "error escribiendo el archivo (¿disco lleno?): \(String(cString: strerror(errno)))"
+                        "error writing the file (disk full?): \(String(cString: strerror(errno)))"
                 )
             }
         }

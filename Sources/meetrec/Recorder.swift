@@ -237,19 +237,17 @@ final class Recorder: @unchecked Sendable {
         let dropped = sampleQueue.droppedSamples
         if dropped > 0 {
             // Lo descartado se capturó a la tasa del agregado (pre-resampleo).
-            warning =
-                "se descartaron \(dropped / UInt64(max(1, aggregateSampleRate) * 2)) s de audio (el disco no da abasto)"
+            warning = L.RecorderWarnings.droppedSeconds(
+                dropped / UInt64(max(1, aggregateSampleRate) * 2))
         }
         if let warning {
             status.warning = warning
         } else if lastAppSignal == nil, Date().timeIntervalSince(startedAt) > 15, !paused {
-            status.warning =
-                "sin señal de la app todavía — verificá que esté reproduciendo audio y que el permiso de «Grabación del audio del sistema» esté otorgado"
+            status.warning = L.RecorderWarnings.noAppSignal
         }
         if mappingAnomaly {
             status.warning =
-                (status.warning.map { $0 + " · " } ?? "")
-                + "micrófono desactivado por un cambio inesperado de streams"
+                (status.warning.map { $0 + " · " } ?? "") + L.RecorderWarnings.micDisabled
         }
         return status
     }
@@ -279,7 +277,7 @@ final class Recorder: @unchecked Sendable {
         var newTapID = AudioObjectID(kAudioObjectUnknown)
         try caCheck(
             AudioHardwareCreateProcessTap(description, &newTapID),
-            "crear el tap de audio (¿otorgaste el permiso de grabación del audio del sistema?)"
+            "create the audio tap (did you grant the System Audio Recording permission?)"
         )
         tapID = newTapID
         tapUID = (try? caGetString(tapID, kAudioTapPropertyUID)) ?? description.uuid.uuidString
@@ -328,7 +326,7 @@ final class Recorder: @unchecked Sendable {
         var newAggregateID = AudioObjectID(kAudioObjectUnknown)
         try caCheck(
             AudioHardwareCreateAggregateDevice(composition as CFDictionary, &newAggregateID),
-            "crear el dispositivo agregado de captura"
+            "create the capture aggregate device"
         )
         aggregateID = newAggregateID
 
@@ -412,15 +410,15 @@ final class Recorder: @unchecked Sendable {
                 [weak self] _, inputData, _, _, _ in
                 self?.handleInput(inputData)
             },
-            "crear el proceso de E/S de audio"
+            "create the audio I/O process"
         )
         ioProcID = newProcID
         if let newProcID {
             applyInputStreamUsage(procID: newProcID)
         }
-        debugLog("IOProc creado, iniciando dispositivo…")
-        try caCheck(AudioDeviceStart(aggregateID, newProcID), "iniciar la captura")
-        debugLog("dispositivo iniciado")
+        debugLog("IOProc created, starting device…")
+        try caCheck(AudioDeviceStart(aggregateID, newProcID), "start capture")
+        debugLog("device started")
     }
 
     // Apaga los streams de entrada que no usamos (los del dispositivo de
@@ -643,7 +641,7 @@ final class Recorder: @unchecked Sendable {
                 } catch {
                     // El loop de grabación ve errorMessage en status() y frena.
                     stateLock.lock()
-                    errorMessage = "detenido: \(error)"
+                    errorMessage = L.RecorderWarnings.stopped("\(error)")
                     stateLock.unlock()
                     writerDone.signal()
                     return
@@ -723,7 +721,7 @@ final class Recorder: @unchecked Sendable {
         }
         if result == .error {
             throw conversionError
-                ?? WavWriterError(message: "error re-muestreando tras cambio de dispositivo")
+                ?? WavWriterError(message: "resampling error after the device change")
         }
         let outputFrames = Int(outputBuffer.frameLength)
         guard outputFrames > 0, let outputData = outputBuffer.floatChannelData?[0] else {
@@ -773,9 +771,9 @@ final class Recorder: @unchecked Sendable {
         stateLock.lock()
         if !anyRunning {
             if #available(macOS 26.0, *) {
-                warning = "la app grabada se cerró — si la volvés a abrir, la captura se retoma sola"
+                warning = L.RecorderWarnings.appQuitRestorable
             } else {
-                warning = "la app grabada se cerró — si la reabrís, reiniciá meetrec para retomarla"
+                warning = L.RecorderWarnings.appQuitManual
             }
             appQuitWarningActive = true
         } else if appQuitWarningActive {
@@ -834,7 +832,7 @@ final class Recorder: @unchecked Sendable {
             try startIO()
             stateLock.lock()
             converter = newConverter
-            warning = "el dispositivo de audio cambió — captura reconectada"
+            warning = L.RecorderWarnings.deviceChanged
             stateLock.unlock()
             rebuildActive = false
         } catch {
@@ -846,7 +844,7 @@ final class Recorder: @unchecked Sendable {
             } else {
                 rebuildActive = false
                 stateLock.lock()
-                errorMessage = "no pude reconectar la captura tras el cambio de dispositivo: \(error)"
+                errorMessage = L.RecorderWarnings.reconnectFailed("\(error)")
                 stateLock.unlock()
             }
         }
@@ -867,7 +865,7 @@ final class Recorder: @unchecked Sendable {
         let result = IOPMAssertionCreateWithName(
             "PreventUserIdleSystemSleep" as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "meetrec está grabando una reunión" as CFString,
+            "meetrec is recording a meeting" as CFString,
             &assertionID
         )
         if result == kIOReturnSuccess {

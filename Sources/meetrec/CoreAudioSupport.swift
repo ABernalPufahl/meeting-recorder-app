@@ -55,7 +55,7 @@ func caGet<T>(
     let status = withUnsafeMutablePointer(to: &value) {
         AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, $0)
     }
-    try caCheck(status, "leer '\(fourCCString(selector) ?? String(selector))'")
+    try caCheck(status, "read '\(fourCCString(selector) ?? String(selector))'")
     return value
 }
 
@@ -69,7 +69,7 @@ func caGetArray<T>(
     var size: UInt32 = 0
     try caCheck(
         AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &size),
-        "leer tamaño de '\(fourCCString(selector) ?? String(selector))'"
+        "read size of '\(fourCCString(selector) ?? String(selector))'"
     )
     let count = Int(size) / MemoryLayout<T>.stride
     guard count > 0 else { return [] }
@@ -78,7 +78,7 @@ func caGetArray<T>(
     let status = values.withUnsafeMutableBytes {
         AudioObjectGetPropertyData(objectID, &address, 0, nil, &dataSize, $0.baseAddress!)
     }
-    try caCheck(status, "leer '\(fourCCString(selector) ?? String(selector))'")
+    try caCheck(status, "read '\(fourCCString(selector) ?? String(selector))'")
     let received = Int(dataSize) / MemoryLayout<T>.stride
     return received < count ? Array(values[0..<received]) : values
 }
@@ -94,9 +94,9 @@ func caGetString(
     let status = withUnsafeMutablePointer(to: &value) {
         AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, $0)
     }
-    try caCheck(status, "leer texto '\(fourCCString(selector) ?? String(selector))'")
+    try caCheck(status, "read text '\(fourCCString(selector) ?? String(selector))'")
     guard let value else {
-        throw CoreAudioError(status: -1, operation: "propiedad de texto vacía")
+        throw CoreAudioError(status: -1, operation: "empty text property")
     }
     return value as String
 }
